@@ -5,9 +5,9 @@ export function ForbiddenPage() {
     <section className="mx-auto max-w-lg py-16 text-center">
       <h1 className="mb-4 text-3xl font-bold">Acceso denegado</h1>
 
-      <p className="mb-6 text-gray-600">No tienes permisos para acceder a esta página.</p>
+      <p className="mb-6 text-muted">No tienes permisos para acceder a esta página.</p>
 
-      <Link to="/" className="font-medium text-blue-600">
+      <Link to="/" className="font-medium text-primary">
         Volver al inicio
       </Link>
     </section>

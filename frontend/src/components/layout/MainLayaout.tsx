@@ -1,36 +1,27 @@
-import { Link, NavLink, Outlet } from 'react-router';
-
-import { AuthStatus } from '@/features/auth/components/AuthStatus';
+import { useRef } from 'react';
+import { Outlet, ScrollRestoration } from 'react-router';
+import { Footer } from './Footer';
+import { Header } from './Header';
+import { MobileNavigation } from './MobileNavigation';
 
 export function MainLayout() {
+  const search = useRef<HTMLInputElement>(null);
+
   return (
-    <div className="min-h-screen">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b p-4">
-        <Link to="/" className="text-xl font-bold">
-          PokéMarket
-        </Link>
-
-        <nav aria-label="Navegación principal" className="flex flex-wrap gap-4">
-          <NavLink to="/cards" className="text-blue-600 underline">
-            Cartas
-          </NavLink>
-          <NavLink to="/sets" className="text-blue-600 underline">
-            Expansiones
-          </NavLink>
-          <NavLink to="/products" className="text-blue-600 underline">
-            Productos
-          </NavLink>
-          <NavLink to="/stores" className="text-blue-600 underline">
-            Tiendas
-          </NavLink>
-        </nav>
-
-        <AuthStatus />
-      </header>
-
-      <main className="p-6">
+    <div className="market-shell flex min-h-dvh flex-col">
+      <a
+        href="#contenido"
+        className="sr-only z-50 rounded-control bg-surface p-3 focus:not-sr-only focus:absolute focus:left-4 focus:top-4"
+      >
+        Saltar al contenido
+      </a>
+      <Header searchRef={search} />
+      <main id="contenido" tabIndex={-1} className="market-container grow py-6 sm:py-8">
         <Outlet />
       </main>
+      <Footer />
+      <ScrollRestoration />
+      <MobileNavigation onSearch={() => search.current?.focus()} />
     </div>
   );
 }

@@ -7,7 +7,17 @@ export const baseApi = createApi({
 
   baseQuery: baseQueryWithAuth,
 
-  tagTypes: ['User', 'Products', 'Cards', 'Sets', 'Favorites', 'Cart', 'Orders', 'Notifications'],
+  tagTypes: [
+    'User',
+    'Products',
+    'Cards',
+    'Sets',
+    'Favorites',
+    'Cart',
+    'Orders',
+    'Notifications',
+    'CatalogFilterOptions',
+  ],
 
   endpoints: () => ({}),
 });

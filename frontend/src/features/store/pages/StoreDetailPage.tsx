@@ -1,161 +1,133 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-
+import { Breadcrumbs } from '@/components/common/Breadcrumbs';
+import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
+import { Input } from '@/components/ui/input';
+import { ProductItem } from '@/features/products/components/ProductItem';
+import { matchesLocalSearch } from '@/utils/localSearch';
 import { useGetStoreByIdQuery, useGetStoreProductsQuery } from '../api/storesApi';
+import { StoreHeader } from '../components/StoreHeader';
+
+function StoreInventory({ storeId }: { storeId: number }) {
+  const result = useGetStoreProductsQuery(storeId);
+  const [search, setSearch] = useState('');
+  const [inStock, setInStock] = useState(false);
+  const products = result.currentData ?? [];
+  const matches = products.filter(
+    (product) =>
+      (!inStock || (product.isActive && product.stock > 0)) &&
+      matchesLocalSearch(
+        search,
+        product.card.name,
+        product.card.number,
+        product.language,
+        product.condition,
+      ),
+  );
+
+  return (
+    <section className="space-y-4">
+      <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Publicaciones de la tienda</h2>
+      {result.isError ? (
+        <ErrorState
+          message="No se han podido cargar las publicaciones."
+          onRetry={() => void result.refetch()}
+        />
+      ) : result.isFetching && !result.currentData ? (
+        <LoadingSkeleton message="Cargando publicaciones." />
+      ) : !products.length ? (
+        <EmptyState message="Esta tienda todavía no tiene publicaciones activas." />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-3 rounded-panel border border-border bg-surface p-3 sm:p-4">
+            <label className="grid min-w-0 grow basis-56 gap-1 text-sm font-medium">
+              Buscar en esta tienda
+              <Input
+                type="search"
+                placeholder="Nombre, número, idioma o condición"
+                className="border-border"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={inStock}
+                onChange={(event) => setInStock(event.target.checked)}
+              />
+              Solo ofertas con stock
+            </label>
+          </div>
+          <p role="status" className="text-sm text-muted">
+            {matches.length} de {products.length} publicaciones
+          </p>
+          {!matches.length ? (
+            <EmptyState message="Ninguna publicación coincide con estos filtros." />
+          ) : (
+            <div className="market-card-grid">
+              {matches.map((product) => (
+                <ProductItem key={product.id} product={product} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 export function StoreDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const storeId = Number(useParams<'sellerId'>().sellerId);
+  const valid = Number.isSafeInteger(storeId) && storeId > 0;
+  const result = useGetStoreByIdQuery(storeId, { skip: !valid });
+  const store = result.currentData;
+  const missing = result.error && 'status' in result.error && result.error.status === 404;
 
-  const storeId = Number(id);
-
-  const isValidId = id !== undefined && Number.isInteger(storeId) && storeId > 0;
-
-  const {
-    data: store,
-    isLoading: isLoadingStore,
-    isError: isStoreError,
-    error: storeError,
-    refetch: refetchStore,
-  } = useGetStoreByIdQuery(storeId, {
-    skip: !isValidId,
-  });
-
-  const {
-    data: products,
-    isLoading: isLoadingProducts,
-    isError: isProductsError,
-    refetch: refetchProducts,
-  } = useGetStoreProductsQuery(storeId, {
-    skip: !isValidId || !store?.isActive,
-  });
-
-  if (!isValidId) {
-    return <p className="p-6">Identificador de tienda no válido.</p>;
-  }
-
-  if (isLoadingStore) {
-    return <p className="p-6">Cargando tienda...</p>;
-  }
-
-  if (isStoreError) {
-    const notFound = storeError && 'status' in storeError && storeError.status === 404;
-
+  if (!valid || result.isError || !store) {
     return (
-      <section className="p-6">
-        <p>{notFound ? 'No se ha encontrado la tienda.' : 'No se ha podido cargar la tienda.'}</p>
-
-        {!notFound && (
-          <button
-            type="button"
-            onClick={() => void refetchStore()}
-            className="mt-4 rounded-lg border px-4 py-2"
-          >
-            Reintentar
-          </button>
+      <div className="space-y-4">
+        <Breadcrumbs items={[{ label: 'Tiendas', to: '/stores' }, { label: 'Tienda' }]} />
+        <h1>Tienda de PokéMarket</h1>
+        {!valid ? (
+          <ErrorState message="El identificador de la tienda no es válido." />
+        ) : result.isError ? (
+          <ErrorState
+            message={
+              missing ? 'No se ha encontrado la tienda.' : 'No se ha podido cargar la tienda.'
+            }
+            onRetry={missing ? undefined : () => void result.refetch()}
+          />
+        ) : (
+          <LoadingSkeleton message="Cargando tienda." />
         )}
-      </section>
+      </div>
     );
   }
 
-  if (!store || !store.isActive) {
-    return <p className="p-6">Tienda no disponible.</p>;
-  }
-
   return (
-    <section className="mx-auto max-w-7xl p-6">
-      <Link to="/stores" className="mb-6 inline-block text-blue-600 hover:underline">
-        ← Volver a tiendas
-      </Link>
-
-      <div className="rounded-xl border p-6">
-        <h1 className="text-3xl font-bold">{store.storeName}</h1>
-
-        <p className="mt-3 text-gray-600">
-          {store.description || 'Esta tienda no tiene descripción.'}
-        </p>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-4">
-          <div>
-            <p className="text-2xl font-bold">{store.productCount}</p>
-            <p className="text-sm text-gray-500">Productos</p>
-          </div>
-
-          <div>
-            <p className="text-2xl font-bold">{store.salesCount}</p>
-            <p className="text-sm text-gray-500">Unidades vendidas</p>
-          </div>
-
-          <div>
-            <p className="text-2xl font-bold">
-              {store.reviewCount > 0 ? store.averageRating.toFixed(1) : '—'}
-            </p>
-            <p className="text-sm text-gray-500">Valoración</p>
-          </div>
-
-          <div>
-            <p className="text-2xl font-bold">{store.reviewCount}</p>
-            <p className="text-sm text-gray-500">Reseñas</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-10">
-        <h2 className="mb-6 text-2xl font-bold">Productos de la tienda</h2>
-
-        {isLoadingProducts && <p>Cargando productos...</p>}
-
-        {isProductsError && (
-          <div>
-            <p>No se han podido cargar los productos.</p>
-
-            <button
-              type="button"
-              onClick={() => void refetchProducts()}
-              className="mt-3 rounded-lg border px-4 py-2"
-            >
-              Reintentar
-            </button>
-          </div>
-        )}
-
-        {!isLoadingProducts && !isProductsError && (
-          <>
-            {!products?.length ? (
-              <p>Esta tienda todavía no tiene productos disponibles.</p>
-            ) : (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                {products.map((product) => (
-                  <Link
-                    key={product.id}
-                    to={`/products/${product.id}`}
-                    className="rounded-xl border p-4 transition-shadow hover:shadow-lg"
-                  >
-                    {product.card.imageUrl ? (
-                      <img
-                        src={product.card.imageUrl}
-                        alt={product.card.name}
-                        className="h-64 w-full object-contain"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="flex h-64 items-center justify-center bg-gray-100 text-sm">
-                        Imagen no disponible
-                      </div>
-                    )}
-
-                    <h3 className="mt-4 font-semibold">{product.card.name}</h3>
-
-                    <p className="mt-2 text-sm">Estado: {product.condition}</p>
-
-                    <p className="text-sm">Idioma: {product.language}</p>
-
-                    <p className="mt-3 text-xl font-bold">{Number(product.price).toFixed(2)} €</p>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </section>
+    <div className="space-y-7">
+      <Breadcrumbs items={[{ label: 'Tiendas', to: '/stores' }, { label: store.storeName }]} />
+      <StoreHeader store={store} />
+      {store.isActive ? (
+        <StoreInventory key={store.id} storeId={store.id} />
+      ) : (
+        <section className="space-y-3 rounded-panel border border-border bg-surface p-5">
+          <h2 className="text-lg font-semibold">Publicaciones no disponibles</h2>
+          <p className="text-sm text-muted">
+            La tienda está inactiva y no tiene ofertas disponibles en su escaparate.
+          </p>
+          <Link
+            to="/stores"
+            className="inline-block text-sm font-semibold text-primary hover:underline"
+          >
+            Explorar otras tiendas
+          </Link>
+        </section>
+      )}
+    </div>
   );
 }

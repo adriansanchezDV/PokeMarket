@@ -19,13 +19,13 @@ export function CreateSellerPage() {
 
   return (
     <section className="mx-auto max-w-2xl p-6">
-      <Link to="/" className="mb-6 inline-block text-blue-600 hover:underline">
+      <Link to="/" className="mb-6 inline-block text-primary hover:underline">
         ← Volver al inicio
       </Link>
 
       <h1 className="mb-3 text-3xl font-bold">Conviértete en vendedor</h1>
 
-      <p className="mb-8 text-gray-600">
+      <p className="mb-8 text-muted">
         Crea tu tienda en PokéMarket y empieza a vender tus cartas Pokémon.
       </p>
 

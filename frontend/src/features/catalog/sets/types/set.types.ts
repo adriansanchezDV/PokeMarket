@@ -1,3 +1,5 @@
+import type { PokemonCard } from '@/features/catalog/cards/types/card.types';
+
 export interface PokemonSet {
   id: number;
   tcgdexId: string;
@@ -9,4 +11,8 @@ export interface PokemonSet {
   symbolUrl: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface SetDetail extends PokemonSet {
+  cards: Pick<PokemonCard, 'id' | 'name' | 'number' | 'rarity' | 'imageUrl'>[];
 }

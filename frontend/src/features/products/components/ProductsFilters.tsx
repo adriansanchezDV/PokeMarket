@@ -1,20 +1,11 @@
+import { useGetCatalogFilterOptionsQuery } from '@/features/catalog/api/catalogApi';
 import { useState } from 'react';
-
+import { Button } from '@/components/ui/button';
+import { useGetStoresQuery } from '@/features/store/api/storesApi';
 import { useGetSetsQuery } from '@/features/catalog/sets/api/setsApi';
+import { applyCatalogFilters, parseCatalogFilters } from '@/utils/catalogFilters';
 
-import type { ProductOrder, ProductSort } from '../types/product.types';
-
-export interface ProductFilterValues {
-  search: string;
-  setId: string;
-  minPrice: string;
-  maxPrice: string;
-  condition: string;
-  language: string;
-  sort: ProductSort;
-  order: ProductOrder;
-}
-
+export type ProductFilterValues = Record<string, string>;
 interface ProductsFiltersProps {
   filters: ProductFilterValues;
   onApply: (filters: ProductFilterValues) => void;
@@ -22,76 +13,52 @@ interface ProductsFiltersProps {
 }
 
 export function ProductsFilters({ filters, onApply, onClear }: ProductsFiltersProps) {
+  // Preserve legacy URL parameters even when they have no visible control.
   const [draft, setDraft] = useState(filters);
-
-  const { data: sets = [] } = useGetSetsQuery();
-
-  const updateDraft = (field: keyof ProductFilterValues, value: string) => {
-    setDraft((current) => ({
-      ...current,
-      [field]: value,
-    }));
+  const [errors, setErrors] = useState<string[]>([]);
+  const { data: sets = [], isFetching, isError, refetch } = useGetSetsQuery();
+  const stores = useGetStoresQuery();
+  const sellers = stores.data?.filter((store) => store.isActive) ?? [];
+  const optionsQuery = useGetCatalogFilterOptionsQuery(undefined, {
+    refetchOnMountOrArgChange: 60,
+  });
+  const optionValues: Record<string, string[]> = {
+    condition: optionsQuery.data?.products.conditions ?? [],
+    language: optionsQuery.data?.products.languages ?? [],
   };
-
-  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const minPrice = draft.minPrice === '' ? undefined : Number(draft.minPrice);
-
-    const maxPrice = draft.maxPrice === '' ? undefined : Number(draft.maxPrice);
-
-    if (
-      (minPrice !== undefined && (!Number.isFinite(minPrice) || minPrice < 0)) ||
-      (maxPrice !== undefined && (!Number.isFinite(maxPrice) || maxPrice < 0)) ||
-      (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice)
-    ) {
-      return;
-    }
-
-    onApply(draft);
-  };
-
-  const handleClear = () => {
-    const emptyFilters: ProductFilterValues = {
-      search: '',
-      setId: '',
-      minPrice: '',
-      maxPrice: '',
-      condition: '',
-      language: '',
-      sort: 'createdAt',
-      order: 'DESC',
-    };
-
-    setDraft(emptyFilters);
-    onClear();
-  };
-
+  const update = (key: string, value: string) =>
+    setDraft((previous) => ({ ...previous, [key]: value }));
   return (
-    <form onSubmit={handleSubmit} className="mb-8 space-y-5 rounded-xl border p-5">
-      <h2 className="text-lg font-semibold">Filtrar productos</h2>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <label className="flex flex-col gap-2 text-sm">
-          Buscar carta
-          <input
-            type="search"
-            value={draft.search}
-            onChange={(event) => updateDraft('search', event.target.value)}
-            placeholder="Nombre, número, artista..."
-            className="rounded-lg border px-3 py-2"
-          />
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm">
+    <form
+      className="catalog-filter-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const result = parseCatalogFilters(applyCatalogFilters(draft), true);
+        setErrors(result.errors);
+        if (!result.errors.length) onApply(draft);
+      }}
+    >
+      <label className="grid min-w-0 gap-1 font-medium">
+        Nombre de carta o producto
+        <input
+          type="search"
+          value={draft.search ?? ''}
+          onChange={(event) => update('search', event.target.value)}
+          className="form-control"
+        />
+      </label>
+      <div className="grid gap-3">
+        <label className="grid min-w-0 gap-1 font-medium">
           Expansión
           <select
-            value={draft.setId}
-            onChange={(event) => updateDraft('setId', event.target.value)}
-            className="rounded-lg border px-3 py-2"
+            value={draft.setId ?? ''}
+            onChange={(event) => update('setId', event.target.value)}
+            className="form-control"
           >
             <option value="">Todas las expansiones</option>
-
+            {draft.setId && !sets.some((set) => String(set.id) === draft.setId) && (
+              <option value={draft.setId}>Expansión seleccionada (ID {draft.setId})</option>
+            )}
             {sets.map((set) => (
               <option key={set.id} value={set.id}>
                 {set.name}
@@ -99,100 +66,128 @@ export function ProductsFilters({ filters, onApply, onClear }: ProductsFiltersPr
             ))}
           </select>
         </label>
-
-        <label className="flex flex-col gap-2 text-sm">
-          Estado
+        {Object.entries({ condition: 'Estado de conservación', language: 'Idioma' }).map(
+          ([key, label]) => (
+            <label key={key} className="grid min-w-0 gap-1 font-medium">
+              {label}
+              <select
+                value={draft[key] ?? ''}
+                disabled={
+                  !draft[key] &&
+                  (optionsQuery.isFetching || optionsQuery.isError || !optionValues[key]?.length)
+                }
+                aria-describedby="product-filter-options-note"
+                onChange={(event) => update(key, event.target.value)}
+                className="form-control"
+              >
+                <option value="">
+                  {optionsQuery.isFetching && !optionsQuery.data
+                    ? 'Cargando opciones...'
+                    : 'Sin filtro'}
+                </option>
+                {draft[key] && !optionValues[key]?.includes(draft[key]) && (
+                  <option value={draft[key]}>{draft[key].trim()} (selección anterior)</option>
+                )}
+                {optionValues[key]?.map((value) => (
+                  <option key={value} value={value}>
+                    {value.trim()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ),
+        )}
+        <label className="grid min-w-0 gap-1 font-medium">
+          Tienda vendedora
           <select
-            value={draft.condition}
-            onChange={(event) => updateDraft('condition', event.target.value)}
-            className="rounded-lg border px-3 py-2"
+            value={draft.sellerProfileId ?? ''}
+            disabled={!draft.sellerProfileId && !sellers.length}
+            onChange={(event) => update('sellerProfileId', event.target.value)}
+            className="form-control"
           >
-            <option value="">Todos los estados</option>
-            <option value="Mint">Mint</option>
-            <option value="Near Mint">Near Mint</option>
-            <option value="Excellent">Excellent</option>
-            <option value="Good">Good</option>
-            <option value="Played">Played</option>
-            <option value="Poor">Poor</option>
+            <option value="">
+              {stores.isLoading ? 'Cargando tiendas...' : 'Todas las tiendas'}
+            </option>
+            {draft.sellerProfileId &&
+              !sellers.some((seller) => String(seller.id) === draft.sellerProfileId) && (
+                <option value={draft.sellerProfileId}>
+                  Tienda seleccionada (ID {draft.sellerProfileId})
+                </option>
+              )}
+            {sellers.map((seller) => (
+              <option value={seller.id} key={seller.id}>
+                {seller.storeName}
+              </option>
+            ))}
           </select>
         </label>
-
-        <label className="flex flex-col gap-2 text-sm">
-          Idioma
-          <select
-            value={draft.language}
-            onChange={(event) => updateDraft('language', event.target.value)}
-            className="rounded-lg border px-3 py-2"
-          >
-            <option value="">Todos los idiomas</option>
-            <option value="English">Inglés</option>
-            <option value="Spanish">Español</option>
-            <option value="Japanese">Japonés</option>
-            <option value="French">Francés</option>
-            <option value="German">Alemán</option>
-            <option value="Italian">Italiano</option>
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm">
-          Precio mínimo (€)
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={draft.minPrice}
-            onChange={(event) => updateDraft('minPrice', event.target.value)}
-            className="rounded-lg border px-3 py-2"
-          />
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm">
-          Precio máximo (€)
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={draft.maxPrice}
-            onChange={(event) => updateDraft('maxPrice', event.target.value)}
-            className="rounded-lg border px-3 py-2"
-          />
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm">
-          Ordenar por
-          <select
-            value={draft.sort}
-            onChange={(event) => updateDraft('sort', event.target.value)}
-            className="rounded-lg border px-3 py-2"
-          >
-            <option value="createdAt">Fecha</option>
-            <option value="price">Precio</option>
-            <option value="stock">Stock</option>
-            <option value="id">Identificador</option>
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-2 text-sm">
-          Orden
-          <select
-            value={draft.order}
-            onChange={(event) => updateDraft('order', event.target.value)}
-            className="rounded-lg border px-3 py-2"
-          >
-            <option value="ASC">Ascendente</option>
-            <option value="DESC">Descendente</option>
-          </select>
-        </label>
+        {stores.isError && (
+          <p role="alert" className="text-sm">
+            No se han podido cargar las tiendas.{' '}
+            <button
+              type="button"
+              className="text-primary underline"
+              onClick={() => void stores.refetch()}
+            >
+              Reintentar
+            </button>
+          </p>
+        )}
+        {Object.entries({ minPrice: 'Precio mínimo (€)', maxPrice: 'Precio máximo (€)' }).map(
+          ([key, label]) => (
+            <label key={key} className="grid min-w-0 gap-1 font-medium">
+              {label}
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={draft[key] ?? ''}
+                onChange={(event) => update(key, event.target.value)}
+                className="form-control"
+              />
+            </label>
+          ),
+        )}
       </div>
-
-      <div className="flex gap-3">
-        <button type="submit" className="rounded-lg bg-blue-600 px-5 py-2 text-white">
-          Aplicar filtros
-        </button>
-
-        <button type="button" onClick={handleClear} className="rounded-lg border px-5 py-2">
+      <div id="product-filter-options-note" className="text-sm">
+        {optionsQuery.isFetching && <p role="status">Cargando opciones de filtros…</p>}
+        {optionsQuery.isError && (
+          <p role="alert">
+            No se han podido cargar las opciones.{' '}
+            <button type="button" onClick={() => void optionsQuery.refetch()}>
+              Reintentar opciones
+            </button>
+          </p>
+        )}
+        {optionsQuery.isSuccess &&
+          !optionsQuery.isError &&
+          Object.values(optionValues).some((values) => values.length === 0) && (
+            <p>No hay opciones disponibles para algunos filtros.</p>
+          )}
+      </div>
+      {isFetching && <p role="status">Cargando expansiones…</p>}
+      {isError && (
+        <p role="alert">
+          No se han podido cargar las expansiones.{' '}
+          <button type="button" onClick={() => void refetch()}>
+            Reintentar
+          </button>
+        </p>
+      )}
+      {errors.length > 0 && <p role="alert">{errors.join(' ')}</p>}
+      <div className="grid gap-2">
+        <Button type="submit">Aplicar filtros</Button>
+        <Button
+          variant="outline"
+          type="button"
+          onClick={() => {
+            setDraft({});
+            setErrors([]);
+            onClear();
+          }}
+        >
           Limpiar filtros
-        </button>
+        </Button>
       </div>
     </form>
   );

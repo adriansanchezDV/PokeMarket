@@ -1,5 +1,6 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router';
 
 import { useAppDispatch, useAppStore } from '@/app/store/hooks';
 import { useLoginMutation } from '../api/authApi';
@@ -9,17 +10,6 @@ import { getApiErrorMessage } from '@/services/api/apiError';
 export function LoginForm() {
   const dispatch = useAppDispatch();
   const store = useAppStore();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const from = location.state?.from;
-  const redirectTo =
-    from &&
-    typeof from.pathname === 'string' &&
-    from.pathname.startsWith('/') &&
-    !from.pathname.startsWith('//')
-      ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
-      : '/account';
 
   const [login, { isLoading }] = useLoginMutation();
 
@@ -35,9 +25,7 @@ export function LoginForm() {
     try {
       const response = await login({ email, password }).unwrap();
 
-      if (dispatch(setAuthSessionIfCurrent(response, sessionId))) {
-        navigate(redirectTo, { replace: true });
-      }
+      dispatch(setAuthSessionIfCurrent(response, sessionId));
     } catch (error: unknown) {
       setError(getApiErrorMessage(error, 'No se ha podido iniciar sesión. Inténtalo de nuevo.'));
     }
@@ -50,14 +38,14 @@ export function LoginForm() {
           Correo electrónico
         </label>
 
-        <input
+        <Input
           id="email"
           type="email"
           autoComplete="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="rounded-lg border border-gray-300 px-4 py-3"
+          className="min-h-11"
           placeholder="correo@ejemplo.com"
         />
       </div>
@@ -67,31 +55,27 @@ export function LoginForm() {
           Contraseña
         </label>
 
-        <input
+        <Input
           id="password"
           type="password"
           autoComplete="current-password"
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="rounded-lg border border-gray-300 px-4 py-3"
+          className="min-h-11"
           placeholder="Introduce tu contraseña"
         />
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-primary">
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
-      >
+      <Button type="submit" disabled={isLoading} className="min-h-11 w-full">
         {isLoading ? 'Iniciando sesión...' : 'Iniciar sesión'}
-      </button>
+      </Button>
     </form>
   );
 }

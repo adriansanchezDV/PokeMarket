@@ -1,11 +1,16 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { getReturnDestination } from '@/app/router/returnDestination';
 
 import { useRegisterMutation } from '../api/authApi';
 import { getApiErrorMessage } from '@/services/api/apiError';
 
 export function RegisterForm() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const from = getReturnDestination(state);
 
   const [register, { isLoading }] = useRegisterMutation();
 
@@ -38,7 +43,7 @@ export function RegisterForm() {
 
       navigate('/login', {
         replace: true,
-        state: { registrationSuccess: true },
+        state: { from, registrationSuccess: true },
       });
     } catch (error: unknown) {
       setError(getApiErrorMessage(error, 'No se ha podido completar el registro.'));
@@ -52,7 +57,7 @@ export function RegisterForm() {
           Nombre completo (opcional)
         </label>
 
-        <input
+        <Input
           id="fullName"
           type="text"
           autoComplete="name"
@@ -60,7 +65,7 @@ export function RegisterForm() {
           maxLength={255}
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
-          className="rounded-lg border border-gray-300 px-4 py-3"
+          className="min-h-11"
           placeholder="Tu nombre completo"
         />
       </div>
@@ -70,14 +75,14 @@ export function RegisterForm() {
           Correo electrónico
         </label>
 
-        <input
+        <Input
           id="registerEmail"
           type="email"
           autoComplete="email"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          className="rounded-lg border border-gray-300 px-4 py-3"
+          className="min-h-11"
           placeholder="correo@ejemplo.com"
         />
       </div>
@@ -87,7 +92,7 @@ export function RegisterForm() {
           Contraseña
         </label>
 
-        <input
+        <Input
           id="registerPassword"
           type="password"
           autoComplete="new-password"
@@ -95,7 +100,7 @@ export function RegisterForm() {
           required
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          className="rounded-lg border border-gray-300 px-4 py-3"
+          className="min-h-11"
           placeholder="Mínimo 8 caracteres"
         />
       </div>
@@ -105,31 +110,27 @@ export function RegisterForm() {
           Confirmar contraseña
         </label>
 
-        <input
+        <Input
           id="confirmPassword"
           type="password"
           autoComplete="new-password"
           required
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
-          className="rounded-lg border border-gray-300 px-4 py-3"
+          className="min-h-11"
           placeholder="Repite tu contraseña"
         />
       </div>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-primary">
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
-      >
+      <Button type="submit" disabled={isLoading} className="min-h-11 w-full">
         {isLoading ? 'Creando cuenta...' : 'Crear cuenta'}
-      </button>
+      </Button>
     </form>
   );
 }

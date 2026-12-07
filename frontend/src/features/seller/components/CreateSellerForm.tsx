@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { useState, type FormEvent } from 'react';
 
 import { useCreateSellerProfileMutation } from '../api/sellerProfileApi';
@@ -48,14 +50,14 @@ export function CreateSellerForm({ onSuccess }: CreateSellerFormProps) {
   return (
     <form
       onSubmit={(event) => void handleSubmit(event)}
-      className="space-y-6 rounded-xl border p-6"
+      className="space-y-6 rounded-panel border border-border p-6"
     >
       <div>
         <label htmlFor="storeName" className="mb-2 block font-medium">
           Nombre de la tienda
         </label>
 
-        <input
+        <Input
           id="storeName"
           type="text"
           value={storeName}
@@ -63,11 +65,11 @@ export function CreateSellerForm({ onSuccess }: CreateSellerFormProps) {
           minLength={2}
           maxLength={100}
           required
-          className="w-full rounded-lg border px-4 py-2"
+          className="w-full"
           placeholder="Ej. PokéCards Madrid"
         />
 
-        <p className="mt-1 text-xs text-gray-500">Entre 2 y 100 caracteres. Debe ser único.</p>
+        <p className="mt-1 text-xs text-muted">Entre 2 y 100 caracteres. Debe ser único.</p>
       </div>
 
       <div>
@@ -81,28 +83,22 @@ export function CreateSellerForm({ onSuccess }: CreateSellerFormProps) {
           onChange={(event) => setDescription(event.target.value)}
           maxLength={2000}
           rows={5}
-          className="w-full rounded-lg border px-4 py-2"
+          className="form-control w-full"
           placeholder="Describe qué tipo de cartas vendes..."
         />
 
-        <p className="mt-1 text-right text-xs text-gray-500">
-          {description.length} / 2000 caracteres
-        </p>
+        <p className="mt-1 text-right text-xs text-muted">{description.length} / 2000 caracteres</p>
       </div>
 
       {errorMessage && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-primary">
           {errorMessage}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full rounded-lg bg-blue-600 px-5 py-3 font-medium text-white disabled:opacity-50"
-      >
+      <Button type="submit" disabled={isLoading} className="min-h-11 w-full">
         {isLoading ? 'Creando tienda...' : 'Crear mi tienda'}
-      </button>
+      </Button>
     </form>
   );
 }

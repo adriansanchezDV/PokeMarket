@@ -1,0 +1,46 @@
+:root {
+  --brand: #e53935;
+  --primary: #b91c1c;
+  --primary-hover: #991b1b;
+  --primary-soft: #fff1f2;
+  --primary-foreground: #fff;
+  --background: #f8fafc;
+  --surface: #fff;
+  --foreground: #0f172a;
+  --muted: #64748b;
+  --muted-surface: #f1f5f9;
+  --border: #e2e8f0;
+  --input: #64748b;
+  --success: #16a34a;
+  --success-foreground: #166534;
+  --success-soft: #f0fdf4;
+  --warning: #d97706;
+  --warning-foreground: #92400e;
+  --ring: #b91c1c;
+}
+
+@theme inline {
+  --container-market: 90rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --shadow-panel: 0 2px 8px rgb(15 23 42 / 7%);
+  --color-brand: var(--brand);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-surface: var(--muted-surface);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-ring: var(--ring);
+  --font-sans: system-ui, sans-serif;
+}

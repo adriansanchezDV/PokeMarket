@@ -1,1 +1,65 @@
 @import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  h1 {
+    @apply text-2xl font-bold tracking-tight sm:text-3xl;
+  }
+  :focus-visible,
+  .catalog-search-input:focus {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .market-container {
+    @apply mx-auto w-full max-w-market px-4 sm:px-6 lg:px-8;
+  }
+  .nav-link {
+    @apply inline-flex min-h-10 items-center rounded-control px-3 py-2 text-sm font-medium hover:bg-muted-surface;
+  }
+  .nav-link[aria-current='page'],
+  .nav-link[aria-current='location'],
+  .mobile-nav-item[aria-current='page'] {
+    @apply bg-primary-soft text-primary;
+  }
+  .area-grid {
+    @apply grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8;
+  }
+  .mobile-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .mobile-nav-item {
+    @apply flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-center text-xs;
+  }
+  .market-shell {
+    padding-bottom: calc(4.0625rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (width >= 48rem) {
+    .market-shell {
+      padding-bottom: 0;
+    }
+  }
+  .market-tile {
+    @apply rounded-panel border border-border bg-surface shadow-panel transition-colors hover:border-primary/30;
+  }
+  .market-card-grid {
+    @apply grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 xl:gap-4;
+  }
+  .catalog-filter-form {
+    @apply space-y-3 rounded-panel border border-border bg-surface p-3 text-sm sm:p-4;
+  }
+  .catalog-filter-form .form-control {
+    @apply w-full border-border;
+  }
+  .form-control {
+    @apply min-h-10 min-w-0 rounded-control border border-input bg-surface px-3 py-2;
+  }
+}
