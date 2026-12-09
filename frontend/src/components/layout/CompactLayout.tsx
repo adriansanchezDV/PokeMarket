@@ -17,7 +17,7 @@ export function CompactLayout({ children, label }: { children?: ReactNode; label
           </Link>
         </div>
       </header>
-      <main aria-label={label} className="market-container py-8">
+      <main id="contenido" tabIndex={-1} aria-label={label} className="market-container py-8">
         {children ?? <Outlet />}
       </main>
     </div>

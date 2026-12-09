@@ -1,10 +1,18 @@
 import { Search } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { homeNavigation, mobileCart } from '@/app/router/navigation';
+import { CartCountBadge } from '@/features/cart/components/CartCountBadge';
+import { cartLabel } from '@/features/cart/utils/cartLabel';
 import { SellLink } from './SellLink';
 import { UserMenu } from './UserMenu';
 
-export function MobileNavigation({ onSearch }: { onSearch: () => void }) {
+export function MobileNavigation({
+  onSearch,
+  cartCount,
+}: {
+  onSearch: () => void;
+  cartCount: number;
+}) {
   return (
     <nav
       aria-label="Navegación móvil"
@@ -19,8 +27,11 @@ export function MobileNavigation({ onSearch }: { onSearch: () => void }) {
         <span>Buscar</span>
       </button>
       <SellLink variant="mobile" />
-      <NavLink to={mobileCart.to} className="mobile-nav-item">
-        <mobileCart.Icon size={18} aria-hidden="true" />
+      <NavLink to={mobileCart.to} aria-label={cartLabel(cartCount)} className="mobile-nav-item">
+        <span className="relative inline-flex">
+          <mobileCart.Icon size={18} aria-hidden="true" />
+          <CartCountBadge count={cartCount} />
+        </span>
         <span>{mobileCart.label}</span>
       </NavLink>
       <UserMenu mobile />

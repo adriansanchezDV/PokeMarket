@@ -9,12 +9,12 @@ export const productsApi = baseApi.injectEndpoints({
         url: '/products',
         params: filters ?? {},
       }),
-      providesTags: ['Products'],
+      providesTags: [{ type: 'Products', id: 'list' }],
     }),
 
     getProductById: builder.query<ProductDetail, number>({
       query: (id) => `/products/${id}`,
-      providesTags: ['Products'],
+      providesTags: (_result, _error, id) => [{ type: 'Products', id }],
     }),
   }),
 });

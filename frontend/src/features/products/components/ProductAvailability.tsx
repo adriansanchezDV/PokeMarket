@@ -1,7 +1,15 @@
 import { cn } from '@/lib/utils';
 
-export function ProductAvailability({ isActive, stock }: { isActive: boolean; stock: number }) {
-  const available = isActive && stock > 0;
+export function ProductAvailability({
+  isActive,
+  stock,
+  sellerInactive = false,
+}: {
+  isActive: boolean;
+  stock: number;
+  sellerInactive?: boolean;
+}) {
+  const available = isActive && !sellerInactive && stock > 0;
   return (
     <span
       className={cn(
@@ -10,7 +18,13 @@ export function ProductAvailability({ isActive, stock }: { isActive: boolean; st
       )}
     >
       <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
-      {available ? 'En stock' : isActive ? 'Sin stock' : 'Publicación inactiva'}
+      {sellerInactive
+        ? 'Tienda inactiva'
+        : available
+          ? 'En stock'
+          : isActive
+            ? 'Sin stock'
+            : 'Publicación inactiva'}
     </span>
   );
 }

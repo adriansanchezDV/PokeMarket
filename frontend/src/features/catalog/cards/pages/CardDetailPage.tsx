@@ -124,7 +124,7 @@ export function CardDetailPage() {
           </section>
         </div>
       </div>
-      <OfferComparison key={card.id} offers={offers} />
+      <OfferComparison key={card.id} offers={offers} cardName={card.name} />
       {card.description && (
         <section className="space-y-2 rounded-panel border border-border bg-surface p-4 sm:p-5">
           <h2 className="font-semibold">Sobre la carta</h2>

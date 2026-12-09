@@ -1,35 +1,20 @@
-import { useId, useState } from 'react';
-import { Heart, ShoppingCart } from 'lucide-react';
+import { useState } from 'react';
+import { AddToCartButton } from '@/features/cart/components/AddToCartButton';
+import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
 import type { CardDetailProduct } from '../types/card.types';
 
-function OfferActions({ id, note }: { id: number; note: string }) {
+function OfferActions({ id, stock, name }: { id: number; stock: number; name: string }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
       <Button asChild variant="outline" className="min-h-8 px-2.5 py-1 text-xs">
         <Link to={'/products/' + id}>Ver oferta</Link>
       </Button>
-      <Button
-        disabled
-        variant="ghost"
-        aria-label="Añadir a favoritos"
-        aria-describedby={note}
-        className="size-8 min-h-8 p-0"
-      >
-        <Heart size={16} aria-hidden="true" />
-      </Button>
-      <Button
-        disabled
-        variant="ghost"
-        aria-label="Añadir al carrito"
-        aria-describedby={note}
-        className="size-8 min-h-8 p-0"
-      >
-        <ShoppingCart size={16} aria-hidden="true" />
-      </Button>
+      <FavoriteButton productId={id} name={name} compact />
+      <AddToCartButton productId={id} stock={stock} name={name} available={stock > 0} compact />
     </div>
   );
 }
@@ -45,8 +30,13 @@ function SellerLink({ seller }: { seller: CardDetailProduct['seller'] }) {
   );
 }
 
-export function OfferComparison({ offers }: { offers: CardDetailProduct[] }) {
-  const note = useId();
+export function OfferComparison({
+  offers,
+  cardName,
+}: {
+  offers: CardDetailProduct[];
+  cardName: string;
+}) {
   const [language, setLanguage] = useState('');
   const [condition, setCondition] = useState('');
   const [ascending, setAscending] = useState(true);
@@ -124,7 +114,6 @@ export function OfferComparison({ offers }: { offers: CardDetailProduct[] }) {
             <p role="status">
               {matches.length} {matches.length === 1 ? 'oferta' : 'ofertas'}
             </p>
-            <p id={note}>Favoritos y carrito se habilitarán en una fase posterior.</p>
           </div>
           {!matches.length ? (
             <EmptyState message="Ninguna oferta coincide con estos filtros." />
@@ -162,7 +151,11 @@ export function OfferComparison({ offers }: { offers: CardDetailProduct[] }) {
                           <PriceDisplay value={offer.price} />
                         </td>
                         <td className="px-4 py-2.5">
-                          <OfferActions id={offer.id} note={note} />
+                          <OfferActions
+                            id={offer.id}
+                            stock={offer.stock}
+                            name={cardName + ' · ' + offer.seller.storeName}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -195,7 +188,11 @@ export function OfferComparison({ offers }: { offers: CardDetailProduct[] }) {
                         <dd>{offer.stock}</dd>
                       </div>
                     </dl>
-                    <OfferActions id={offer.id} note={note} />
+                    <OfferActions
+                      id={offer.id}
+                      stock={offer.stock}
+                      name={cardName + ' · ' + offer.seller.storeName}
+                    />
                   </li>
                 ))}
               </ul>

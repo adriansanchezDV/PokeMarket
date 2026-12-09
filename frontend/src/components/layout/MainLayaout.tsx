@@ -1,11 +1,20 @@
 import { useRef } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router';
+import { useAccountSession } from '@/features/auth/hooks/useAccountSession';
+import { useGetCartQuery } from '@/features/cart/api/cartApi';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { MobileNavigation } from './MobileNavigation';
 
 export function MainLayout() {
   const search = useRef<HTMLInputElement>(null);
+  const cart = useGetCartQuery(useAccountSession(), {
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
+  });
+  const cartCount = cart.isError
+    ? 0
+    : (cart.currentData?.items.reduce((count, item) => count + item.quantity, 0) ?? 0);
 
   return (
     <div className="market-shell flex min-h-dvh flex-col">
@@ -15,13 +24,13 @@ export function MainLayout() {
       >
         Saltar al contenido
       </a>
-      <Header searchRef={search} />
+      <Header searchRef={search} cartCount={cartCount} />
       <main id="contenido" tabIndex={-1} className="market-container grow py-6 sm:py-8">
         <Outlet />
       </main>
       <Footer />
       <ScrollRestoration />
-      <MobileNavigation onSearch={() => search.current?.focus()} />
+      <MobileNavigation cartCount={cartCount} onSearch={() => search.current?.focus()} />
     </div>
   );
 }

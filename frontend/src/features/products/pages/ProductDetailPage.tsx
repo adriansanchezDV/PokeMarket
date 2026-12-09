@@ -1,6 +1,7 @@
-import { useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { ArrowRight, Heart, ShoppingCart, Store } from 'lucide-react';
+import { ArrowRight, Store } from 'lucide-react';
+import { AddToCartButton } from '@/features/cart/components/AddToCartButton';
+import { FavoriteButton } from '@/features/favorites/components/FavoriteButton';
 import { Link, useLocation, useParams } from 'react-router';
 import { getReturnDestination } from '@/app/router/returnDestination';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
@@ -8,8 +9,6 @@ import { CardImage } from '@/components/common/CardImage';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingSkeleton } from '@/components/common/LoadingSkeleton';
 import { PriceDisplay } from '@/components/common/PriceDisplay';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useGetCardByIdQuery } from '@/features/catalog/cards/api/cardsApi';
 import { useGetProductByIdQuery } from '../api/productsApi';
 import { ProductAvailability } from '../components/ProductAvailability';
@@ -17,44 +16,25 @@ import { ProductAvailability } from '../components/ProductAvailability';
 function OfferControls({
   stock,
   available,
-  favorite,
+  productId,
+  name,
 }: {
   stock: number;
   available: boolean;
-  favorite: boolean;
+  productId: number;
+  name: string;
 }) {
-  const [quantity, setQuantity] = useState(1);
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="grid w-24 gap-1 text-sm font-medium">
-          Cantidad
-          <Input
-            type="number"
-            min={1}
-            max={Math.max(1, stock)}
-            step={1}
-            disabled={!available}
-            value={available ? Math.min(quantity, stock) : ''}
-            onChange={(event) => {
-              const value = event.target.valueAsNumber;
-              setQuantity(
-                Number.isFinite(value) ? Math.min(Math.max(1, Math.trunc(value)), stock) : 1,
-              );
-            }}
-          />
-        </label>
-        <Button disabled aria-describedby="offer-action-note">
-          <ShoppingCart size={17} aria-hidden="true" /> Añadir al carrito
-        </Button>
-        <Button disabled variant="outline" aria-describedby="offer-action-note">
-          <Heart size={17} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" />
-          {favorite ? 'En favoritos' : 'Añadir a favoritos'}
-        </Button>
+      <div className="flex flex-wrap items-start gap-2">
+        <AddToCartButton productId={productId} name={name} available={available} stock={stock} />
+        <FavoriteButton productId={productId} name={name} />
       </div>
-      <p id="offer-action-note" className="text-sm text-muted">
-        Las acciones de carrito y favoritos aún no están disponibles.
-      </p>
+      {available && (
+        <p className="text-sm text-muted">
+          Añade una unidad y ajusta la cantidad desde el carrito.
+        </p>
+      )}
     </div>
   );
 }
@@ -156,7 +136,8 @@ export function ProductDetailPage() {
               key={product.id}
               stock={product.stock}
               available={available}
-              favorite={product.isFavorite}
+              productId={product.id}
+              name={card.name}
             />
           </div>
           <div className="flex items-start gap-3 rounded-panel border border-border bg-surface p-4">

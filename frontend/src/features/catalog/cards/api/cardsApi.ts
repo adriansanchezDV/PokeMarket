@@ -14,7 +14,7 @@ export const cardsApi = baseApi.injectEndpoints({
 
     getCardById: builder.query<CardDetail, number>({
       query: (id) => `/cards/${id}`,
-      providesTags: ['Cards'],
+      providesTags: ['Cards', 'CardOffers'],
     }),
   }),
 });
